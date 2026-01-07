@@ -1,9 +1,7 @@
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
 
 from db_entities import ProductDB
 from models import Product, ProductRequest
-from sql_alchemy_repository import SqlAlchemyProductRepository
 
 products = [
     ProductRequest(name="Product A", description="Description for Product A", price=19.99, quantity=10),
@@ -19,7 +17,7 @@ class ProductService:
         print("Initializing ProductService...")
         self.repository = repository
 
-    def init_db(self):
+    def load_data(self):
         count =self.repository.count()
         print(f"Products table contains {count} records.")
         if count == 0:

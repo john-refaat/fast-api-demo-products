@@ -3,24 +3,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends
 from starlette.middleware.cors import CORSMiddleware
 
+from dependencies import get_products_service, init_db
 from models import Product, ProductRequest
-from repository import ProductRepository
 from service import ProductService
-from sql_alchemy_repository import get_sqlalchemy_repository, get_db
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
-    print("Starting FastAPI application...")
-    print("Initializing database...")
-    async for db in get_db():
-        try:
-            repo = await get_sqlalchemy_repository(db)
-            product_service = ProductService(repo)
-            product_service.init_db()
-        finally:
-            db.close()
-
+async def lifespan(fa: FastAPI):
+    await init_db()
     yield
     print("Stopping FastAPI application...")
 
@@ -42,31 +32,26 @@ def read_root():
 
 
 @app.get("/products")
-def read_products(repo: ProductRepository = Depends(get_sqlalchemy_repository)):
-    product_service = ProductService(repo)
-    return product_service.get_all_products()
+def read_products(service: ProductService = Depends(get_products_service)):
+    return service.get_all_products()
 
 
 @app.get("/products/{product_id}", response_model=Product)
-def read_product(product_id: int, repo: ProductRepository = Depends(get_sqlalchemy_repository)):
-    product_service = ProductService(repo)
-    return product_service.get_product_by_id(product_id)
+def read_product(product_id: int, service: ProductService = Depends(get_products_service)):
+    return service.get_product_by_id(product_id)
 
 
 @app.post("/products", response_model=Product)
-def create_product(product_request: ProductRequest, repo: ProductRepository = Depends(get_sqlalchemy_repository)):
-    product_service = ProductService(repo)
-    return product_service.create_product(product_request)
+def create_product(product_request: ProductRequest, service: ProductService = Depends(get_products_service)):
+    return service.create_product(product_request)
 
 
 @app.put("/products/{product_id}", response_model=Product)
 def update_product(product_id: int, product_request: ProductRequest,
-                   repo: ProductRepository = Depends(get_sqlalchemy_repository)):
-    product_service = ProductService(repo)
-    return product_service.update_product(product_id, product_request)
+                   service: ProductService = Depends(get_products_service)):
+    return service.update_product(product_id, product_request)
 
 
 @app.delete("/products/{product_id}")
-def delete_product(product_id: int, repo: ProductRepository = Depends(get_sqlalchemy_repository)):
-    product_service = ProductService(repo)
-    return product_service.delete_product(product_id)
+def delete_product(product_id: int, service: ProductService = Depends(get_products_service)):
+    return service.delete_product(product_id)

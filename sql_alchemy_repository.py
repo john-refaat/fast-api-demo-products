@@ -1,24 +1,13 @@
 from typing import Optional, List
 
-from fastapi import Depends
 from sqlalchemy.orm import Session
 
-from database import engine, session_maker
+from database import engine
 from db_entities import ProductDB, Base
 from repository import ProductRepository
 
 Base.metadata.create_all(bind=engine)
 
-
-async def get_db():
-    db = session_maker()
-    try:
-        yield db
-    finally:
-        db.close()
-
-async def get_sqlalchemy_repository(db: Session = Depends(get_db)):
-    return SqlAlchemyProductRepository(db)
 
 class SqlAlchemyProductRepository(ProductRepository):
 
