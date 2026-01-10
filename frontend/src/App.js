@@ -2,12 +2,24 @@ import React, { useEffect, useState, useMemo } from "react";
 import axios from "axios";
 import "./App.css";
 import TaglineSection from "./TaglineSection";
+import Login from "./Login";
 
 const api = axios.create({
   baseURL: "http://localhost:8000",
 });
 
+// Add token to all requests automatically
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("token");
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+
 function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [products, setProducts] = useState([]);
   const [form, setForm] = useState({
     id: "",
@@ -23,6 +35,14 @@ function App() {
   const [filter, setFilter] = useState("");
   const [sortField, setSortField] = useState("id");
   const [sortDirection, setSortDirection] = useState("asc");
+
+ // Check if user is already logged in
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    if (token) {
+      setIsAuthenticated(true);
+    }
+  }, []);
 
   // Auto-dismiss messages after 5 seconds
   useEffect(() => {
@@ -51,26 +71,35 @@ function App() {
       setProducts(res.data);
       setError("");
     } catch (err) {
-      setError("Failed to fetch products");
+       if (err.response?.status === 401) {
+        // Token expired or invalid
+        handleLogout();
+      } else {
+        setError("Failed to fetch products");
+      }
     }
     setLoading(false);
   };
 
   useEffect(() => {
-    // Inline initial fetch to avoid referencing external deps
-    const run = async () => {
-      setLoading(true);
-      try {
-        const res = await api.get("/products/");
-        setProducts(res.data);
-        setError("");
-      } catch (err) {
-        setError("Failed to fetch products");
-      }
-      setLoading(false);
-    };
-    run();
-  }, []);
+    if (isAuthenticated) {
+      fetchProducts();
+    }
+  }, [isAuthenticated]);
+
+
+  // Handle login success
+  const handleLoginSuccess = () => {
+    setIsAuthenticated(true);
+  };
+
+  // Handle logout
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    setIsAuthenticated(false);
+    setProducts([]);
+    setMessage("Logged out successfully");
+  };
 
   // Handle sorting
   const handleSort = (field) => {
@@ -194,6 +223,11 @@ function App() {
   const currency = (n) =>
     typeof n === "number" ? n.toFixed(2) : Number(n || 0).toFixed(2);
 
+   // Show login if not authenticated
+  if (!isAuthenticated) {
+    return <Login onLoginSuccess={handleLoginSuccess} />;
+  }
+
   return (
     <div className="app-bg">
       <header className="topbar">
@@ -204,6 +238,9 @@ function App() {
         <div className="top-actions">
           <button className="btn btn-light" onClick={fetchProducts} disabled={loading}>
             Refresh
+          </button>
+          <button className="btn btn-secondary" onClick={handleLogout}>
+            Logout
           </button>
         </div>
       </header>

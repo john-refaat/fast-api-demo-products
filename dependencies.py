@@ -22,7 +22,6 @@ async def get_products_service(repo: ProductRepository = Depends(get_sqlalchemy_
 
 
 async def init_db():
-    print("Starting FastAPI application...")
     print("Initializing database...")
     async for db in get_db():
         try:
