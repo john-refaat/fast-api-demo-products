@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from typing import Optional, List
 
-from db_entities import ProductDB
+from db_entities import ProductDB, UserDB
 
 
 class ProductRepository(ABC):
@@ -32,4 +32,19 @@ class ProductRepository(ABC):
 
     @abstractmethod
     def delete(self, product_id: int) -> None:
+        pass
+
+
+class UserRepository(ABC):
+
+    @abstractmethod
+    def find_by_username(self, username: str) -> Optional[UserDB]:
+        pass
+
+    @abstractmethod
+    def add(self, username: str, hashed_password: str) -> Optional[UserDB]:
+        pass
+
+    @abstractmethod
+    def count(self) -> int:
         pass

@@ -6,6 +6,10 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import JWTError, jwt
 
+from dependencies import get_user_repository
+from models import User
+from repository import UserRepository
+
 # Configuration
 SECRET_KEY = "your-secret-key-change-this-in-production"  # Change this!
 ALGORITHM = "HS256"
@@ -34,21 +38,39 @@ def get_password_hash(password: str) -> str:
 security = HTTPBearer()
 
 # Simple in-memory user storage (replace with database in production)
-fake_users_db = {
-    "admin": {
-        "username": "admin",
-        "hashed_password": get_password_hash("admin123"),  # Password: admin123
-    }
-}
+# fake_users_db = {
+#     "admin": {
+#         "username": "admin",
+#         "hashed_password": get_password_hash("admin123"),  # Password: admin123
+#     }
+# }
 
-def authenticate_user(username: str, password: str):
-    """Verify username and password"""
-    user = fake_users_db.get(username)
-    if not user:
-        return False
-    if not verify_password(password, user["hashed_password"]):
-        return False
-    return user
+
+def load_users(repo: UserRepository):
+    count = repo.count()
+    print(f"Users table contains {count} records.")
+    if count == 0:
+        repo.add("admin", get_password_hash("admin123"))
+        print("Added admin user")
+
+
+async def get_auth_service(repo: UserRepository = Depends(get_user_repository)):
+    return AuthService(repo)
+
+
+class AuthService:
+    def __init__(self, repository):
+        print("Initializing AuthService...")
+        self.repository = repository
+
+    def authenticate_user(self, username: str, password: str):
+        """Verify username and password"""
+        user = self.repository.find_by_username(username)
+        if not user:
+            return False
+        if not verify_password(password, user.hashed_password):
+            return False
+        return User(id = user.id, username=user.username, hashed_password=user.hashed_password)
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     """Create a JWT token"""
@@ -62,7 +84,8 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     return encoded_jwt
 
 
-def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security),
+                     repository: UserRepository = Depends(get_user_repository)):
     """Validate token and return current user"""
     token = credentials.credentials
     credentials_exception = HTTPException(
@@ -78,7 +101,8 @@ def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(securit
     except JWTError:
         raise credentials_exception
 
-    user = fake_users_db.get(username)
+    #user = fake_users_db.get(username)
+    user = repository.find_by_username(username)
     if user is None:
         raise credentials_exception
-    return user
+    return User(id = user.id, username=user.username, hashed_password=user.hashed_password)

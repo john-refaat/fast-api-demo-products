@@ -21,6 +21,11 @@ class ProductRequest(BaseModel):
     quantity: int = Field(default=0, ge=0)
 
 
+class User(BaseModel):
+    id: int
+    username: str
+    hashed_password: str
+
 class LoginRequest(BaseModel):
     username: str
     password: str

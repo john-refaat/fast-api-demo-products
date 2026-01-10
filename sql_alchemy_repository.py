@@ -3,8 +3,8 @@ from typing import Optional, List
 from sqlalchemy.orm import Session
 
 from database import engine
-from db_entities import ProductDB, Base
-from repository import ProductRepository
+from db_entities import ProductDB, Base, UserDB
+from repository import ProductRepository, UserRepository
 
 Base.metadata.create_all(bind=engine)
 
@@ -44,3 +44,22 @@ class SqlAlchemyProductRepository(ProductRepository):
         if product:
             self.db.delete(product)
             self.db.commit()
+
+
+class SqlAlchemyUserRepository(UserRepository):
+
+    def add(self, username: str, hashed_password: str) -> Optional[UserDB]:
+        user = UserDB(username=username, hashed_password=hashed_password)
+        self.db.add(user)
+        self.db.commit()
+        self.db.refresh(user)
+        return user
+
+    def count(self) -> int:
+        return self.db.query(UserDB).count()
+
+    def __init__(self, db: Session):
+        self.db = db
+
+    def find_by_username(self, username: str) -> Optional[dict]:
+        return self.db.query(UserDB).filter(UserDB.username == username).first()

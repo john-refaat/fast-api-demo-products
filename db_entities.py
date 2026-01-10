@@ -19,3 +19,15 @@ class ProductDB(Base):
         return f"Product(id={self.id}, name={self.name}, price={self.price}, quantity={self.quantity})"
 
 
+class UserDB(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    username = Column(String, unique=True, index=True)
+    hashed_password = Column(String)
+
+    def __repr__(self):
+        return f"<User {self.username}>"
+
+    def __str__(self):
+        return f"User(id={self.id}, username={self.username})"
